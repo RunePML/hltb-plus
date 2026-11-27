@@ -612,9 +612,16 @@
         );
 
         const content = document.createElement('div');
-        content.style = 'display: flex; flex-direction: column; gap: 4px; overflow: auto; maxHeight: 70vh;';
+        content.style = 'display: flex; flex-direction: column; overflow: auto; maxHeight: 70vh;';
 
-        checklist.items.forEach(item => content.appendChild(item.render()));
+        checklist.items.forEach(item => {
+            content.appendChild(item.render());
+            item.eventListener = (item, event) => {
+                // TODO
+                console.log(event);
+                debugger;
+            };
+        });
 
         const addItemBtn = document.createElement('button');
         addItemBtn.type = 'button';
@@ -2694,7 +2701,7 @@
             });
             toolbar.appendChild(removeBtn);
 
-            const checked = 0;
+            let checked = 0;
             this.items.forEach(i => checked += i.checked ? 1 : 0);
 
             const progress = document.createElement('span');
@@ -2715,6 +2722,7 @@
             this.label = label;
             this.description = description;
             this.isSubitem = isSubitem;
+            this.eventListener = undefined;
         }
 
         get checkDate() {
@@ -2728,11 +2736,18 @@
         set checked(checked) {
             this._checked = checked;
             this._checkDate = checked ? new Date() : null;
+            this.triggerEvent('change');
+        }
+
+        triggerEvent(event) {
+            if (this.eventListener)
+                this.eventListener(this, event);
         }
 
         render() {
             const row = document.createElement('div');
             row.style = 'display: flex; flex-direction: row; gap: 4px; align-items: center;';
+            row.classList.add('in', 'spreadsheet');
             if (this.isSubitem)
                 row.style.marginLeft = '20px';
 
@@ -2743,6 +2758,7 @@
             cbInput.classList.add('form_checkbox');
             cbInput.type = 'checkbox';
             cbInput.checked = this.checked;
+            cbInput.addEventListener('change', () => this.checked = cbInput.checked);
             row.appendChild(cbInput);
 
             if (this.icon) {
@@ -2757,7 +2773,7 @@
             }
 
             const textWrapper = document.createElement('div');
-            textWrapper.style = 'display: flex; flex-direction: column;';
+            textWrapper.style = 'flex: 1; display: flex; flex-direction: column;';
             row.appendChild(textWrapper);
 
             const label = document.createElement('label');
@@ -2771,7 +2787,43 @@
                 textWrapper.appendChild(description);
             }
 
-            // TODO: Add item tools and events
+            const menuBtn = document.createElement('button');
+            menuBtn.type = 'button';
+            menuBtn.innerHTML = '<i class="fa-solid fa-fw fa-ellipsis-vertical"></i>';
+            menuBtn.style = 'background: none; border: none; position: relative;';
+            row.appendChild(menuBtn);
+
+            const menu = document.createElement('div');
+            menu.classList.add('in', 'back_secondary', 'shadow_box');
+            menu.style = 'display: none; flex-direction: row; gap: 8px; position: absolute; top: 20px; right: 0; z-index: 1; padding: 20px;';
+            menuBtn.appendChild(menu);
+
+            const toggleMenu = () => { menu.style.display = menu.style.display === 'none' ? 'flex' : 'none'; };
+            menuBtn.addEventListener('click', () => toggleMenu());
+
+            const editBtn = document.createElement('i');
+            editBtn.classList.add('fa-solid', 'fa-pencil', 'fa-fw', 'fa-lg');
+            editBtn.title = 'Edit item';
+            editBtn.addEventListener('click', () => this.triggerEvent('edit'));
+            menu.appendChild(editBtn);
+
+            const delBtn = document.createElement('i');
+            delBtn.classList.add('fa-solid', 'fa-trash', 'fa-fw', 'fa-lg');
+            delBtn.title = 'Remove item';
+            delBtn.addEventListener('click', () => this.triggerEvent('delete'));
+            menu.appendChild(delBtn);
+
+            const mvUpBtn = document.createElement('i');
+            mvUpBtn.classList.add('fa-solid', 'fa-arrows-up-to-line', 'fa-fw', 'fa-lg');
+            mvUpBtn.title = 'Move item up';
+            mvUpBtn.addEventListener('click', () => this.triggerEvent('move_up'));
+            menu.appendChild(mvUpBtn);
+
+            const mvDownBtn = document.createElement('i');
+            mvDownBtn.classList.add('fa-solid', 'fa-arrows-down-to-line', 'fa-fw', 'fa-lg');
+            mvDownBtn.title = 'Move item down';
+            mvDownBtn.addEventListener('click', () => this.triggerEvent('move_down'));
+            menu.appendChild(mvDownBtn);
 
             return row;
         }
